@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room stock</title>
+</head>
+<body>
+    <h1>My Room stock</h1>
+    <h3>Add a product</h3>
+<input id="p-name" placeholder="Product name">
+<input id="p-qty" type="number" placeholder="Quantity" min="0">
+<input id="p-threshold" type="number" placeholder="Warn at" min="0">
+<select id="p-unit">
+  <option value="Cp">Cups</option>
+  <option value="Sp">Spoons</option>
+  <option value="Pc">Pieces</option>
+  
+</select>
+<button onclick="addProduct()">Add</button>
+    <div id="stock-list"></div>
+    <script src="script.js"></script>
+</body>
+</html>
