@@ -3,22 +3,71 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Room stock</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <title>Room Stock Manager</title>
 </head>
+
 <body>
-    <h1>My Room stock</h1>
-    <h3>Add a product</h3>
-<input id="p-name" placeholder="Product name">
-<input id="p-qty" type="number" placeholder="Quantity" min="0">
-<input id="p-threshold" type="number" placeholder="Warn at" min="0">
-<select id="p-unit">
-  <option value="Cp">Cups</option>
-  <option value="Sp">Spoons</option>
-  <option value="Pc">Pieces</option>
-  
-</select>
-<button onclick="addProduct()">Add</button>
-    <div id="stock-list"></div>
+
+    <main class="container">
+
+        <div class="header">
+            <h1>My Room stock</h1>
+            <p>Manage your room inventory easily</p>
+        </div>
+
+        <section class="add-section">
+
+            <h3>Add a product</h3>
+
+            <input
+                id="p-name"
+                type="text"
+                placeholder="Product name"
+            >
+
+            <input
+                id="p-qty"
+                type="number"
+                placeholder="Quantity"
+                min="0"
+                step="any"
+            >
+
+            <input
+                id="p-threshold"
+                type="number"
+                placeholder="Warn at"
+                min="0"
+                step="any"
+            >
+
+            <select id="p-unit">
+                <option value="Cp">Cups</option>
+                <option value="Sp">Spoons</option>
+                <option value="Pc">Pieces</option>
+                <option value="Bt">Bottles</option>
+            </select>
+
+            <button class="add-btn" onclick="addProduct()">
+                + Add product
+            </button>
+
+        </section>
+
+        <section class="stock-section">
+
+            <h3>My inventory</h3>
+
+            <div id="stock-list"></div>
+
+        </section>
+
+    </main>
+
     <script src="script.js"></script>
+
 </body>
 </html>

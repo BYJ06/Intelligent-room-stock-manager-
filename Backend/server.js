@@ -1,25 +1,24 @@
 const express = require("express");
 const cors = require("cors");
-
+require("dotenv").config()
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-const PHONE = "+237680585430";
-const API_KEY = "YOUR_CALLMEBOT_KEY";
-
-async function sendWhatsapp(message) {
-  const url =
-    "https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(PHONE) +
-    "&text=" + encodeURIComponent(message) +
-    "&apikey=" + API_KEY;
+const BOT_TOKEN = process.env.BOT_TOKEN
+const CHAT_ID = process.env.CHAT_ID
+async function sendTelegram(message) {
+  const url = "https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage";
 
   try {
-    const response = await fetch(url);
-    const body = await response.text();
-    console.log("CallMeBot status:", response.status);
-    console.log("CallMeBot says:", body);
-    return response.ok;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: CHAT_ID, text: message })
+    });
+    const data = await response.json();
+    console.log("Telegram says:", data.ok ? "sent" : data.description);
+    return data.ok;
   } catch (error) {
     console.log("Network error:", error.message);
     return false;
@@ -27,12 +26,12 @@ async function sendWhatsapp(message) {
 }
 
 app.get("/test", async function (req, res) {
-  const ok = await sendWhatsapp("Test from my Room Stock system");
+  const ok = await sendTelegram("Test from my Room Stock system");
   res.send(ok ? "Message sent" : "Failed");
 });
 
 app.post("/alert", async function (req, res) {
-  const ok = await sendWhatsapp(req.body.message);
+  const ok = await sendTelegram(req.body.message);
   res.json({ ok: ok });
 });
 
