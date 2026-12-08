@@ -4,6 +4,7 @@ require("dotenv").config()
 const app = express();
 app.use(cors());
 app.use(express.json());
+const db=require("./db")
 
 const BOT_TOKEN = process.env.BOT_TOKEN
 const CHAT_ID = process.env.CHAT_ID
