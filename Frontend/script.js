@@ -1,95 +1,21 @@
 // ---------- DATA ----------
 
-let stock = JSON.parse(localStorage.getItem("stock")) || [
-    {
-        name: "Rice",
-        quantity: 5,
-        unit: "Cp",
-        threshold: 2,
-        status: "ok"
-    },
-    {
-        name: "Sugar",
-        quantity: 8,
-        unit: "Sp",
-        threshold: 5,
-        status: "ok"
+const API = "http://localhost:3000";
+
+let stock = [];
+
+
+// ---------- LOAD FROM SERVER ----------
+
+async function loadProducts() {
+    try {
+        const response = await fetch(API + "/products");
+        stock = await response.json();
+        render();
+    } catch (error) {
+        document.getElementById("stock-list").innerHTML =
+            "Could not reach the server. Is it running?";
     }
-];
-
-
-// ---------- SAVE DATA ----------
-
-function save() {
-    localStorage.setItem("stock", JSON.stringify(stock));
-}
-
-
-// ---------- SEND ALERT TO SERVER ----------
-
-function sendAlert(message) {
-
-    fetch("http://localhost:3000/alert", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: message })
-    })
-        .then(function (res) {
-            return res.json();
-        })
-        .then(function (data) {
-            console.log("Alert sent:", data.ok);
-        })
-        .catch(function () {
-            console.log("Could not reach the server. Is it running?");
-        });
-}
-
-
-// ---------- LOGIC ----------
-
-function getStatus(product) {
-
-    if (product.quantity <= 0) {
-        return "finished";
-    }
-
-    else if (product.quantity <= product.threshold) {
-        return "low";
-    }
-
-    else {
-        return "ok";
-    }
-}
-
-
-function updateProduct(product, newQuantity) {
-
-    product.quantity = newQuantity;
-
-    const newStatus = getStatus(product);
-
-    if (newStatus !== product.status) {
-
-        product.status = newStatus;
-
-        if (newStatus === "finished") {
-            sendAlert("🚨 " + product.name + " is FINISHED. Time to buy more!");
-        }
-
-        else if (newStatus === "low") {
-            sendAlert(
-                "⚠️ " + product.name + " is running low: " +
-                product.quantity + " " + product.unit + " left."
-            );
-        }
-    }
-}
-
-
-function round(n) {
-    return Math.round(n * 100) / 100;
 }
 
 
@@ -97,13 +23,11 @@ function round(n) {
 
 function render() {
 
-    save();
-
     const list = document.getElementById("stock-list");
 
     list.innerHTML = "";
 
-    stock.forEach(function (product, index) {
+    stock.forEach(function (product) {
 
         const item = document.createElement("div");
 
@@ -114,11 +38,11 @@ function render() {
             product.quantity + " " + (product.unit || "") +
             " (" + product.status + ") " +
 
-            "<button class='use-btn' onclick='use(" + index + ")'>Use</button> " +
+            "<button class='use-btn' onclick='use(" + product.id + ")'>Use</button> " +
 
-            "<button class='restock-btn' onclick='restock(" + index + ")'>Add</button> " +
+            "<button class='restock-btn' onclick='restock(" + product.id + ")'>Add</button> " +
 
-            "<button class='delete-btn' onclick='removeProduct(" + index + ")'>Delete</button>";
+            "<button class='delete-btn' onclick='removeProduct(" + product.id + ")'>Delete</button>";
 
         list.appendChild(item);
 
@@ -126,11 +50,27 @@ function render() {
 }
 
 
+// ---------- HELPERS ----------
+
+function findProduct(id) {
+    return stock.find(function (p) { return p.id === id; });
+}
+
+async function adjust(id, amount) {
+    await fetch(API + "/products/" + id + "/adjust", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: amount })
+    });
+    loadProducts();
+}
+
+
 // ---------- USE PRODUCT ----------
 
-function use(index) {
+function use(id) {
 
-    const p = stock[index];
+    const p = findProduct(id);
 
     const amount = parseFloat(
         prompt("How much did you use (" + p.unit + ")?")
@@ -140,20 +80,15 @@ function use(index) {
         return;
     }
 
-    updateProduct(
-        p,
-        Math.max(0, round(p.quantity - amount))
-    );
-
-    render();
+    adjust(id, -amount);
 }
 
 
 // ---------- RESTOCK PRODUCT ----------
 
-function restock(index) {
+function restock(id) {
 
-    const p = stock[index];
+    const p = findProduct(id);
 
     const amount = parseFloat(
         prompt("How much did you add (" + p.unit + ")?")
@@ -163,33 +98,28 @@ function restock(index) {
         return;
     }
 
-    updateProduct(
-        p,
-        round(p.quantity + amount)
-    );
-
-    render();
+    adjust(id, amount);
 }
 
 
 // ---------- DELETE PRODUCT ----------
 
-function removeProduct(index) {
+async function removeProduct(id) {
 
-    const p = stock[index];
+    const p = findProduct(id);
 
     if (confirm("Delete " + p.name + "?")) {
 
-        stock.splice(index, 1);
+        await fetch(API + "/products/" + id, { method: "DELETE" });
 
-        render();
+        loadProducts();
     }
 }
 
 
 // ---------- ADD PRODUCT ----------
 
-function addProduct() {
+async function addProduct() {
 
     const name = document.getElementById("p-name").value.trim();
 
@@ -218,18 +148,16 @@ function addProduct() {
     }
 
 
-    const product = {
-        name: name,
-        quantity: quantity,
-        unit: unit,
-        threshold: threshold,
-        status: "ok"
-    };
-
-
-    product.status = getStatus(product);
-
-    stock.push(product);
+    await fetch(API + "/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            name: name,
+            quantity: quantity,
+            unit: unit,
+            threshold: threshold
+        })
+    });
 
 
     document.getElementById("p-name").value = "";
@@ -239,10 +167,10 @@ function addProduct() {
     document.getElementById("p-threshold").value = "";
 
 
-    render();
+    loadProducts();
 }
 
 
 // ---------- START ----------
 
-render();
+loadProducts();
